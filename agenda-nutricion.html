@@ -314,10 +314,14 @@ function status(val, goal) {
 }
 
 // ---------- acciones ----------
+// Cuenta un uso del alimento para ordenar el autorrelleno y recordar sus gramos
+function bumpRecent(fid, g) {
+  const rec = state.recents[fid] || { uses: 0 };
+  state.recents[fid] = { g, uses: rec.uses + 1, last: Date.now() };
+}
 function addEntry(meal, food, g) {
   day(curDate)[meal].push({ id: uid(), fid: food.id, name: food.name, g, per: { ...food.per } });
-  const rec = state.recents[food.id] || { uses: 0 };
-  state.recents[food.id] = { g, uses: rec.uses + 1, last: Date.now() };
+  bumpRecent(food.id, g);
   save(); render();
 }
 function removeEntry(meal, id) {
@@ -327,7 +331,10 @@ function removeEntry(meal, id) {
 }
 function applyMeal(meal, sm) {
   const d = day(curDate);
-  sm.items.forEach(it => d[meal].push({ id: uid(), fid: it.fid, name: it.name, g: it.g, per: { ...it.per } }));
+  sm.items.forEach(it => {
+    d[meal].push({ id: uid(), fid: it.fid, name: it.name, g: it.g, per: { ...it.per } });
+    bumpRecent(it.fid, it.g);
+  });
   sm.uses = (sm.uses || 0) + 1;
   save(); render();
   toast('Agregado: ' + sm.name);
@@ -347,7 +354,10 @@ function repeatYesterday(meal) {
   const items = prev && prev[meal] || [];
   if (!items.length) { toast('Ayer no registraste nada en esta comida'); return; }
   const d = day(curDate);
-  items.forEach(e => d[meal].push({ ...e, id: uid(), per: { ...e.per } }));
+  items.forEach(e => {
+    d[meal].push({ ...e, id: uid(), per: { ...e.per } });
+    bumpRecent(e.fid, e.g);
+  });
   save(); render();
   toast('Copiado de ayer');
 }
